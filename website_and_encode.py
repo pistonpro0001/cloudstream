@@ -44,70 +44,6 @@ def encode_string_to_numbers(text: str) -> str:
             encoded_output += "00"
     return encoded_output
 
-
-# ==========================================
-# HTML CLEANING
-# ==========================================
-
-def super_dumb_down_html(raw_html: str) -> str:
-    """
-    Filters raw HTML down to core text elements and strips all attributes.
-    """
-    soup = BeautifulSoup(raw_html, "html.parser")
-    allowed_tags = {'title', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'b', 'strong', 'em', 'i', 'br', 'small'}
-    
-    for tag in soup.find_all(True):
-        if tag.name not in allowed_tags:
-            if tag.name in ['html', 'body', 'div', 'span', 'section', 'article', 'main', 'header', 'footer']:
-                tag.unwrap()
-            else:
-                tag.decompose()
-        else:
-            tag.attrs = {}
-            
-    clean_elements = [str(tag).strip().lower() for tag in soup.find_all(allowed_tags)]
-    return "\n".join(clean_elements).strip()
-
-
-# ==========================================
-# MAIN
-# ==========================================
-
-def fetch_clean_and_encode(url: str, htm_num: int = 5) -> dict:
-    """
-    The main function: Fetches a website, strips down its HTML, checks lengths,
-    encodes to digits, and chunks into 5 Scratch-ready variables.
-    """
-    headers = {"User-Agent": "Mozilla/5.0"}
-    
-    try:
-        response = requests.get(url, headers=headers, timeout=10)
-        response.raise_for_status()
-        cleaned_text = super_dumb_down_html(response.text)
-    except requests.exceptions.RequestException:
-        cleaned_text = ""
-
-    if not cleaned_text:
-        cleaned_text = "<h1>nothing found at this url!</h1>"
-
-    max_chars = 128 * htm_num
-    if len(cleaned_text) > max_chars:
-        cleaned_text = cleaned_text[:max_chars - 3] + "..."
-
-    numeric_string = encode_string_to_numbers(cleaned_text)
-
-    chunk_size = 256
-    chunks = [numeric_string[i:i + chunk_size] for i in range(0, len(numeric_string), chunk_size)]
-    
-    scratch_vars = {}
-    for i in range(1, htm_num + 1):
-        if (i - 1) < len(chunks):
-            scratch_vars[f"htm_{i}"] = chunks[i - 1]
-        else:
-            scratch_vars[f"htm_{i}"] = ""
-            
-    return scratch_vars
-
 def decode_numbers_to_string(numeric_string: str) -> str:
     """
     Takes a 2-digit numeric string and converts it back into text
@@ -133,18 +69,3 @@ def decode_numbers_to_string(numeric_string: str) -> str:
             decoded_output += "?"
             
     return decoded_output
-
-
-# ==========================================
-# EXAMPLE
-# ==========================================
-if __name__ == "__main__":
-    target_url = "https://en.wikipedia.org/wiki/HTML"
-    
-    print(f"Processing: {target_url}...\n")
-    scratch_payload = fetch_clean_and_encode(target_url)
-    
-    for var_name, numeric_data in scratch_payload.items():
-        print(f"{var_name} (Total digits: {len(numeric_data)}):")
-        print(f"'{numeric_data}'")
-        print("-" * 50)
