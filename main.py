@@ -1,0 +1,2 @@
+from website_and_encode import decode_numbers_to_string as dns
+from website_and_encode import encode_string_to_numbers as esn
